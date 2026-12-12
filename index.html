@@ -4,121 +4,189 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Username Hunter</title>
-
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    background: #090d19;
-    color: white;
-    font-family: Arial, sans-serif;
-    padding: 20px;
-}
-
-header {
-    text-align: center;
-    padding: 25px 0;
-}
-
-.logo {
-    font-size: 34px;
-    font-weight: bold;
-    color: #55aaff;
-}
-
-.subtitle {
-    color: #8995b0;
-    margin-top: 10px;
-}
-
-.card {
-    background: #141d32;
-    border: 1px solid #263653;
-    border-radius: 17px;
-    padding: 18px;
-    margin-bottom: 17px;
-}
-
-h2 {
-    font-size: 19px;
-}
-
-select, button {
-    width: 100%;
-    padding: 14px;
-    border-radius: 11px;
-    border: none;
-    font-size: 15px;
-}
-
-select {
-    background: #202d47;
-    color: white;
-    margin: 10px 0;
-}
-
-.main-btn {
-    background: linear-gradient(90deg,#176cff,#853fff);
-    color: white;
-    font-weight: bold;
-    margin-top: 12px;
-}
-
-.username {
-    font-size: 21px;
-    font-weight: bold;
-    color: #65b5ff;
-}
-
-.price {
-    color: #43e6a1;
-    font-size: 18px;
-    margin-top: 9px;
-}
-
-.rating {
-    color: #ffc65b;
-    margin-top: 8px;
-}
-
-.result {
-    background: #10192b;
-    border: 1px solid #293b5c;
-    padding: 15px;
-    border-radius: 12px;
-    margin-top: 12px;
-}
-
-.small-btn {
-    background: #263b61;
-    color: white;
-    margin-top: 10px;
-}
-
-.tabs {
-    display: flex;
-    gap: 10px;
-    margin: 15px 0;
-}
-
-.tabs button {
-    background: #192640;
-    color: white;
-}
-
-footer {
-    color: #77849e;
-    text-align: center;
-    font-size: 12px;
-    margin-top: 25px;
-}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#080d19;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 0}
+.logo{font-size:27px;font-weight:900;color:#68aaff}
+.sub{color:#8796b5;margin-top:8px;font-size:13px}
+.card{background:#121d32;border:1px solid #263957;border-radius:18px;padding:18px;margin-bottom:16px}
+h2{font-size:17px;margin-top:0}
+select,button{width:100%;padding:14px;border:0;border-radius:11px;font-size:15px}
+select{background:#202e49;color:white;margin:10px 0}
+button{background:#243858;color:white;margin-top:9px;font-weight:bold}
+.primary{background:linear-gradient(100deg,#2478ff,#873cff)}
+.result{background:#0b1528;border:1px solid #293d5d;padding:15px;border-radius:13px;margin-top:12px}
+.name{font-size:22px;color:#75b8ff;font-weight:bold}
+.price{color:#48e5a0;font-size:18px;margin-top:8px}
+.rating{color:#ffd16b;margin-top:7px}
+.status{color:#ffcf70;font-size:12px;margin-top:8px}
+.actions{display:flex;gap:8px}
+.actions button{font-size:12px;padding:11px}
+.muted{color:#8998b4;font-size:13px}
+footer{text-align:center;color:#71809b;font-size:11px;padding:20px}
 </style>
 </head>
-
 <body>
 
 <header>
-    <div class="logo">⚡
+<div class="logo">⚡ USERNAME HUNTER</div>
+<div class="sub">Telegram Username Finder & Value Estimator</div>
+</header>
+
+<div class="card">
+<h2>🔎 Настройки поиска</h2>
+<select id="mode">
+<option value="letters">🔤 Только буквы</option>
+<option value="numbers">🔢 Буквы + цифры</option>
+<option value="underscore">➖ Буквы + цифры + _</option>
+</select>
+<button class="primary" onclick="search()">🚀 НАЧАТЬ ПОИСК</button>
+<p class="muted">Генерируются имена длиной ровно 5 символов.</p>
+</div>
+
+<div class="card">
+<h2>📊 Результаты</h2>
+<div id="count" class="muted">Пока нет результатов</div>
+<div id="results"></div>
+</div>
+
+<div class="card">
+<h2>🏆 TOP VALUE</h2>
+<div id="top" class="muted">Запусти поиск</div>
+</div>
+
+<div class="card">
+<h2>⭐ Избранное</h2>
+<div id="favorites" class="muted">Пока пусто</div>
+</div>
+
+<footer>
+Username Hunter v1.1<br>
+Стоимость — условная оценка алгоритма, не рыночная котировка.<br>
+Доступность Telegram-имён не проверена.
+</footer>
+
+<script>
+let results=[];
+let favorites=JSON.parse(localStorage.getItem("uh_favorites")||"[]");
+
+function generate(mode){
+ const letters="abcdefghijklmnopqrstuvwxyz";
+ const digits="0123456789";
+ let chars=letters;
+ if(mode==="numbers"||mode==="underscore") chars+=digits;
+ let name="";
+ for(let i=0;i<5;i++){
+  name+=chars[Math.floor(Math.random()*chars.length)];
+ }
+ if(mode==="underscore"&&Math.random()<0.35){
+  let p=1+Math.floor(Math.random()*3);
+  name=name.slice(0,p)+"_"+name.slice(p+1);
+ }
+ return name;
+}
+
+function evaluate(name){
+ let score=50;
+ if(/^[a-z]{5}$/.test(name))score+=10;
+ if(/[aeiou]/.test(name))score+=8;
+ if(/(.)\1/.test(name))score-=8;
+ if(/^[a-z]+$/.test(name))score+=5;
+ if(/^[xzq]/.test(name))score+=4;
+ if(/\d/.test(name))score-=5;
+ if(name.includes("_"))score-=10;
+ return Math.max(1,Math.min(100,score));
+}
+
+function price(score){
+ return Math.round(score*score*0.08);
+}
+
+function search(){
+ let mode=document.getElementById("mode").value;
+ results=[];
+ let used=new Set();
+ while(results.length<30){
+  let name=generate(mode);
+  if(used.has(name))continue;
+  used.add(name);
+  let score=evaluate(name);
+  results.push({name,score,price:price(score)});
+ }
+ results.sort((a,b)=>b.price-a.price);
+ render();
+}
+
+function render(){
+ document.getElementById("count").textContent="Сгенерировано: "+results.length;
+ let box=document.getElementById("results");
+ box.innerHTML="";
+ results.forEach(item=>{
+  let div=document.createElement("div");
+  div.className="result";
+
+  let name=document.createElement("div");
+  name.className="name";
+  name.textContent="@"+item.name;
+
+  let rating=document.createElement("div");
+  rating.className="rating";
+  rating.textContent="⭐ Рейтинг: "+item.score+"/100";
+
+  let price=document.createElement("div");
+  price.className="price";
+  price.textContent="💰 ~$"+item.price;
+
+  let status=document.createElement("div");
+  status.className="status";
+  status.textContent="🟡 Доступность не проверена";
+
+  let actions=document.createElement("div");
+  actions.className="actions";
+
+  let copy=document.createElement("button");
+  copy.textContent="📋 Копировать";
+  copy.onclick=()=>{
+   if(navigator.clipboard){
+    navigator.clipboard.writeText("@"+item.name);
+    copy.textContent="Скопировано!";
+   }else{
+    prompt("Скопируй имя:", "@"+item.name);
+   }
+  };
+
+  let fav=document.createElement("button");
+  fav.textContent=favorites.includes(item.name)?"⭐ Сохранено":"⭐ В избранное";
+  fav.onclick=()=>{
+   if(!favorites.includes(item.name))favorites.push(item.name);
+   localStorage.setItem("uh_favorites",JSON.stringify(favorites));
+   renderFavorites();
+   fav.textContent="⭐ Сохранено";
+  };
+
+  actions.append(copy,fav);
+  div.append(name,rating,price,status,actions);
+  box.append(div);
+ });
+ renderTop();
+}
+
+function renderTop(){
+ let top=results.slice(0,5);
+ document.getElementById("top").innerHTML=top.length?
+ top.map(x=>"@"+x.name+" — ~$"+x.price).join("<br><br>"):
+ "Запусти поиск";
+}
+
+function renderFavorites(){
+ let box=document.getElementById("favorites");
+ box.textContent=favorites.length?
+ favorites.map(x=>"@"+x).join(" • "):
+ "Пока пусто";
+}
+
+renderFavorites();
+</script>
+</body>
+</html>
